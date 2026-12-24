@@ -33,3 +33,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261104t112224z
 - Conflict with main, which already passes the agent App secrets: kept main's lines plus this PR's two-line comment Undo: drop the comment in a follow-up commit ([#53](https://github.com/mark-brannan/coast-wright/pull/53))
+
+### 20261224t024655z
+- Winkel tripel moved to its own modifiedAzimuthals list, menu order kept; limn/runs parameter 'rings' kept; 'ring' also corrected in CONTRIBUTING and comments Undo: revert the commit ([#60](https://github.com/mark-brannan/coast-wright/pull/60))
