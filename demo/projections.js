@@ -169,20 +169,6 @@ const pseudocylindricals = [
     },
   },
   {
-    id: 'winkel-tripel',
-    name: 'Winkel tripel',
-    family: 'pseudocylindrical',
-    note: 'The average of two projections. National Geographic’s pick for the world since 1998.',
-    make() {
-      const φ1 = acos(2 / PI);
-      const sinc = (t) => (t < 1e-9 ? 1 : sin(t) / t);
-      const α = (λ, φ) => acos(cos(φ) * cos(λ / 2));
-      const X = (λ, φ) => (λ * cos(φ1) + (2 * cos(φ) * sin(λ / 2)) / sinc(α(λ, φ))) / 2;
-      const Y = (λ, φ) => (φ + sin(φ) / sinc(α(λ, φ))) / 2;
-      return { X, Y };
-    },
-  },
-  {
     id: 'kavrayskiy',
     name: 'Kavrayskiy VII',
     family: 'pseudocylindrical',
@@ -190,6 +176,23 @@ const pseudocylindricals = [
     make() {
       const X = (λ, φ) => ((3 * λ) / 2) * Math.sqrt(1 / 3 - (φ / PI) ** 2);
       const Y = (λ, φ) => φ;
+      return { X, Y };
+    },
+  },
+];
+
+const modifiedAzimuthals = [
+  {
+    id: 'winkel-tripel',
+    name: 'Winkel tripel',
+    family: 'modified azimuthal',
+    note: 'The average of two projections. National Geographic’s pick for the world since 1998.',
+    make() {
+      const φ1 = acos(2 / PI);
+      const sinc = (t) => (t < 1e-9 ? 1 : sin(t) / t);
+      const α = (λ, φ) => acos(cos(φ) * cos(λ / 2));
+      const X = (λ, φ) => (λ * cos(φ1) + (2 * cos(φ) * sin(λ / 2)) / sinc(α(λ, φ))) / 2;
+      const Y = (λ, φ) => (φ + sin(φ) / sinc(α(λ, φ))) / 2;
       return { X, Y };
     },
   },
@@ -211,10 +214,13 @@ const azimuthals = [
 ];
 
 const [orthographic, azimuthalEquidistant, mollweide] = hard;
+const [sinusoidal, kavrayskiy] = pseudocylindricals;
 
 export const projections = [
   ...cylindricals,
-  ...pseudocylindricals,
+  sinusoidal,
+  ...modifiedAzimuthals,
+  kavrayskiy,
   mollweide,
   orthographic,
   azimuthalEquidistant,
