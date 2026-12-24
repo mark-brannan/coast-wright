@@ -14,11 +14,11 @@ Hand it [Natural Earth][ne] GeoJSON as published and it draws every island as
 is, with no decoder and no simplification in between.
 
 ```js
-import { geojsonRings, limn } from 'coast-wright'
+import { geojsonLines, limn } from 'coast-wright'
 
 const coastline = await (await fetch('./ne_50m_coastline.geojson')).json()
 
-limn(ctx, geojsonRings(coastline), ([lon, lat]) => /* → [px, py] */, {
+limn(ctx, geojsonLines(coastline), ([lon, lat]) => /* → [px, py] */, {
   color: '#8ab',
   centralMeridian: 0,
 })
@@ -52,33 +52,35 @@ around a vessel and a plain equirectangular grid are all the same call.
 
 ## API
 
-### `geojsonRings(geojson)` → `[[lon, lat], …][]`
+### `geojsonLines(geojson)` → `[[lon, lat], …][]`
 
-Every line and polygon ring in a GeoJSON document, as `[lon, lat]` pairs.
-Takes a `FeatureCollection`, a `Feature` or a bare geometry; points are
-skipped. This is what you hand to `limn`.
+Every line in a GeoJSON document, as `[lon, lat]` pairs: each LineString, open
+or closed, and each polygon ring. Takes a `FeatureCollection`, a `Feature` or a
+bare geometry; points are skipped. This is what you hand to `limn`.
 
 The result is cached per document, since a map redraws on every resize and a
 full-detail coastline is tens of thousands of points. Treat it as read-only.
 Anything that is not GeoJSON throws rather than drawing something wrong.
 
+> **Deprecated:** `geojsonRings`, the old name, still works, and warns once.
+
 ### `limn(ctx, rings, project, options)`
 
-Strokes rings onto a canvas 2D context. `project([lon, lat])` returns
-`[px, py]`, d3-geo's shape, so a d3 projection is a valid argument as it
-stands. On a globe or an azimuthal chart, where a point lands on screen
+Strokes lines onto a canvas 2D context; `rings` holds them, open or closed.
+`project([lon, lat])` returns `[px, py]`, d3-geo's shape, so a d3 projection is
+a valid argument as it stands. On a globe or an azimuthal chart, where a point lands on screen
 depends on both its coordinates, so it receives the pair at once.
 
 > **Deprecated:** the pair of callbacks `x(lon, lat)` and `y(lat, lon)` in
 > `project`'s place still works, and warns once. The same goes for every
 > function below that takes `project`.
 
-`rings` may also be an async iterable of rings, for a source that hands them
-over piece by piece. Each ring is drawn as it arrives, exactly as an array's
+`rings` may also be an async iterable of lines, for a source that hands them
+over piece by piece. Each line is drawn as it arrives, exactly as an array's
 would be, and `limn` returns a promise that resolves when the iterable ends;
 an array or other sync iterable is still drawn before `limn` returns, and
 nothing is returned. Draw nothing else on that context until the promise
-settles: the rings share its saved state and, with `oneStroke`, its path.
+settles: the lines share its saved state and, with `oneStroke`, its path.
 
 | Option            | Default       |                                                                                                       |
 | ----------------- | ------------- | ----------------------------------------------------------------------------------------------------- |
@@ -86,14 +88,14 @@ settles: the rings share its saved state and, with `oneStroke`, its path.
 | `alpha`           | `0.45`        | Coastline under data should stay under it.                                                            |
 | `width`           | `1`           | Line width in pixels.                                                                                 |
 | `lineCap`         | context's own | How a stroke ends where the pen lifts: `'butt'`, `'round'` or `'square'`, the canvas's own `lineCap`. |
-| `oneStroke`       | `false`       | A translucent stroke lays down once where rings meet or overlap, instead of darkening at every join.  |
+| `oneStroke`       | `false`       | A translucent stroke lays down once where lines meet or overlap, instead of darkening at every join.  |
 | `centralMeridian` | `0`           | The longitude your projection measures from. Wrong, and the seam guard guards the wrong place.        |
 | `visible`         | —             | `(lon, lat) => bool`. Refused points lift the pen: a globe's far side, an azimuthal chart's antipode. |
 
 ### `geojsonPolygons(geojson)` → `[[outer, …holes], …]`
 
 Every polygon in a GeoJSON document, holes kept, cached like
-`geojsonRings`. Lines and points are skipped. This is what you hand to `fill`
+`geojsonLines`. Lines and points are skipped. This is what you hand to `fill`
 and `trace`.
 
 ### `fill(ctx, polygons, project, options)`
@@ -124,7 +126,7 @@ stroke on the land:
 ctx.save();
 trace(ctx, geojsonPolygons(land), project, { centralMeridian });
 ctx.clip('evenodd');
-limn(ctx, geojsonRings(coastline), project, { oneStroke: true, lineCap: 'round', centralMeridian });
+limn(ctx, geojsonLines(coastline), project, { oneStroke: true, lineCap: 'round', centralMeridian });
 ctx.restore();
 ```
 
