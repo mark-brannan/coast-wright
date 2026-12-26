@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.7-alpha.1](https://github.com/mark-brannan/coast-wright/compare/v0.0.6-alpha.1...v0.0.7-alpha.1) (2026-12-26)
+
+
+### Added
+
+* **geojson:** rename geojsonRings to geojsonLines ([#60](https://github.com/mark-brannan/coast-wright/issues/60)) ([dfeb121](https://github.com/mark-brannan/coast-wright/commit/dfeb121fef0dd9566402c81d5931760891d47afc))
+
 ## [0.0.6-alpha.1](https://github.com/mark-brannan/coast-wright/compare/v0.0.5-alpha.1...v0.0.6-alpha.1) (2026-10-16)
 
 
