@@ -21,9 +21,9 @@ When in doubt, file it here; it will be moved.
 Both are the kind that look fine in a screenshot and fail at sea, and both are
 worth understanding before changing anything in `limn.js`:
 
-**The seam.** A ring crossing the antimeridian holds two points a tenth of a
+**The seam.** A line crossing the antimeridian holds two points a tenth of a
 degree apart on the ground and 360 apart in the numbers. Joined, they lay a
-line straight across the map. So does a ring passing behind a window centred
+line straight across the map. So does a line passing behind a window centred
 anywhere but Greenwich — which is why each segment is tested against
 `centralMeridian`, the longitude the projection measures from, rather than against
 the dateline. **A dateline-only guard looks correct until somebody centres the

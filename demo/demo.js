@@ -3,7 +3,7 @@
 // when the projection does is the arithmetic handed to it.
 // scripts/build-demo.mjs assembles ./lib and the Natural Earth layers next to
 // this file; nothing here is special-cased per projection.
-import { withinCap, geojsonRings, limn } from './lib/index.js';
+import { withinCap, geojsonLines, limn } from './lib/index.js';
 import { projections, frame } from './projections.js';
 
 const D = Math.PI / 180;
@@ -486,7 +486,7 @@ async function load(layer) {
       return r.json();
     })
     .then((json) => {
-      if (layer.on) layer.rings = geojsonRings(json);
+      if (layer.on) layer.rings = geojsonLines(json);
     })
     .finally(() => {
       layer.loading = null;
