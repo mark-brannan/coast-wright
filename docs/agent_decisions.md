@@ -36,3 +36,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261224t024655z
 - Winkel tripel moved to its own modifiedAzimuthals list, menu order kept; limn/runs parameter 'rings' kept; 'ring' also corrected in CONTRIBUTING and comments Undo: revert the commit ([#60](https://github.com/mark-brannan/coast-wright/pull/60))
+
+### 20261226t182230z
+- coast-wright decisions line: because clause is an agent's derivation; date is the day of the answer, link is where the question was raised Undo: revert ([#62](https://github.com/mark-brannan/coast-wright/pull/62))
