@@ -11,6 +11,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { rings, limn, withinCap } from '../lib/index.js';
 import { projections, frame } from '../demo/projections.js';
+import { sail } from '../demo/boat.js';
 
 const require = createRequire(import.meta.url);
 const coastline = require('./fixtures/coastline-110m.json');
@@ -61,52 +62,102 @@ const centres = [
   [25, -78],
 ];
 
+function drawsWhole(spec, lon0, lat0) {
+  const { project, visible, centralMeridian } = frame(spec, lon0, lat0, withinCap);
+  let at = null;
+  const segments = [];
+  const ctx = {
+    save() {},
+    restore() {},
+    beginPath() {
+      at = null;
+    },
+    stroke() {},
+    moveTo(px, py) {
+      assert.ok(Number.isFinite(px) && Number.isFinite(py), `non-finite point ${px},${py}`);
+      at = [px, py];
+    },
+    lineTo(px, py) {
+      assert.ok(Number.isFinite(px) && Number.isFinite(py), `non-finite point ${px},${py}`);
+      if (at) segments.push([at, [px, py]]);
+      at = [px, py];
+    },
+  };
+  limn(ctx, coast, project, { centralMeridian, visible });
+
+  assert.ok(segments.length > 500, `only ${segments.length} segments drawn`);
+  let minx = Infinity,
+    maxx = -Infinity,
+    miny = Infinity,
+    maxy = -Infinity;
+  for (const [a, b] of segments) {
+    for (const [px, py] of [a, b]) {
+      if (px < minx) minx = px;
+      if (px > maxx) maxx = px;
+      if (py < miny) miny = py;
+      if (py > maxy) maxy = py;
+    }
+  }
+  const diagonal = Math.hypot(maxx - minx, maxy - miny);
+  for (const [a, b] of segments) {
+    const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    assert.ok(
+      chord < diagonal / 5,
+      `a stroke ${((chord / diagonal) * 100).toFixed(0)}% of the map long -- a seam, not a coastline`,
+    );
+  }
+}
+
 for (const spec of projections) {
   for (const [lon0, lat0] of centres) {
     test(`${spec.id} draws a map through limn, centred ${lon0},${lat0}`, () => {
-      const { project, visible, centralMeridian } = frame(spec, lon0, lat0, withinCap);
-      let at = null;
-      const segments = [];
-      const ctx = {
-        save() {},
-        restore() {},
-        beginPath() {
-          at = null;
-        },
-        stroke() {},
-        moveTo(px, py) {
-          assert.ok(Number.isFinite(px) && Number.isFinite(py), `non-finite point ${px},${py}`);
-          at = [px, py];
-        },
-        lineTo(px, py) {
-          assert.ok(Number.isFinite(px) && Number.isFinite(py), `non-finite point ${px},${py}`);
-          if (at) segments.push([at, [px, py]]);
-          at = [px, py];
-        },
-      };
-      limn(ctx, coast, project, { centralMeridian, visible });
-
-      assert.ok(segments.length > 500, `only ${segments.length} segments drawn`);
-      let minx = Infinity,
-        maxx = -Infinity,
-        miny = Infinity,
-        maxy = -Infinity;
-      for (const [a, b] of segments) {
-        for (const [px, py] of [a, b]) {
-          if (px < minx) minx = px;
-          if (px > maxx) maxx = px;
-          if (py < miny) miny = py;
-          if (py > maxy) maxy = py;
-        }
-      }
-      const diagonal = Math.hypot(maxx - minx, maxy - miny);
-      for (const [a, b] of segments) {
-        const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        assert.ok(
-          chord < diagonal / 5,
-          `a stroke ${((chord / diagonal) * 100).toFixed(0)}% of the map long -- a seam, not a coastline`,
-        );
-      }
+      drawsWhole(spec, lon0, lat0);
     });
   }
 }
+
+// The boat, dragged in pixels the way the page does it: 100 to a map unit,
+// in pieces, with the map recentred on it after each.
+const drag = (spec, boat, dx, dy, onMove) => {
+  let at = { ...boat, polarity: 1 };
+  for (let i = 0; i < 10; i++) {
+    at = sail(spec, at, dx / 10, dy / 10, 100, at.polarity);
+    onMove?.(at);
+  }
+  return at;
+};
+
+for (const spec of projections) {
+  test(`${spec.id} draws whole as the boat is dragged across the date line`, () => {
+    const lons = [];
+    const end = drag(spec, { lon: 170, lat: -17 }, 40, 0, ({ lon, lat }) => {
+      lons.push(lon);
+      drawsWhole(spec, lon, lat);
+    });
+    assert.ok(lons[0] > 170 && end.lon < -150 && end.lon > -180, `ended at ${end.lon}`);
+    assert.ok(Math.abs(end.lat + 17) < 2, `drifted to ${end.lat}`);
+    drawsWhole(spec, 180, -17);
+    drawsWhole(spec, -180, -17);
+  });
+
+  test(`${spec.id} takes the boat over the top of the world`, () => {
+    const end = drag(spec, { lon: 20, lat: 75 }, 0, -150, ({ lon, lat }) =>
+      drawsWhole(spec, lon, lat),
+    );
+    // Mercator cannot show a pole, so there the boat stops at the map's edge.
+    if (spec.fitLat) {
+      assert.deepEqual(end, { lon: 20, lat: spec.fitLat, polarity: 1 });
+      return;
+    }
+    assert.ok(Math.abs(end.lon + 160) < 1e-6, `came down ${end.lon}`);
+    assert.ok(end.lat < 85, `still at ${end.lat}`);
+    assert.equal(end.polarity, -1);
+  });
+}
+
+test('a drag that starts on the far side of a pole is a new one', () => {
+  const globe = projections.find((p) => p.id === 'orthographic');
+  const over = drag(globe, { lon: 20, lat: 80 }, 0, -40);
+  const on = drag(globe, over, 0, 10);
+  assert.ok(on.lat < over.lat, 'down is south again');
+});

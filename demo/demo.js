@@ -5,10 +5,12 @@
 // this file; nothing here is special-cased per projection.
 import { withinCap, geojsonLines, limn } from './lib/index.js';
 import { projections, frame } from './projections.js';
+import { destination, sail, wrapLon } from './boat.js';
 
 const D = Math.PI / 180;
 const canvas = document.getElementById('map');
 const ctx = canvas.getContext('2d');
+const boatEl = document.getElementById('boat');
 const list = document.getElementById('projections');
 const layerList = document.getElementById('layers');
 const mathEl = document.getElementById('math');
@@ -65,11 +67,12 @@ const layers = [
 
 const home = { lon: 0, lat: 20, zoom: 1 };
 const view = { ...home };
+const mooring = { lon: -40, lat: 30 };
+const boat = { ...mooring };
 let spec = projections.find((p) => p.id === 'winkel-tripel');
 const ZOOM_MAX = 60;
 
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const wrapLon = (lon) => ((((lon + 180) % 360) + 360) % 360) - 180;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const latMax = (s) => s.fitLat ?? 90;
 
@@ -89,17 +92,6 @@ function graticule(step) {
     out.push(line);
   }
   return out;
-}
-
-// The point `d` radians from (lon0, lat0) on bearing θ.
-function destination(lon0, lat0, θ, d) {
-  const φ0 = lat0 * D;
-  const φ = Math.asin(Math.sin(φ0) * Math.cos(d) + Math.cos(φ0) * Math.sin(d) * Math.cos(θ));
-  const λ = Math.atan2(
-    Math.sin(θ) * Math.sin(d) * Math.cos(φ0),
-    Math.cos(d) - Math.sin(φ0) * Math.sin(φ),
-  );
-  return [wrapLon(lon0 + λ / D), φ / D];
 }
 
 // The edge of the world in map units. A projection that clips (`visible`)
@@ -222,6 +214,7 @@ function draw() {
   if (!W || !H) return;
   settle();
   paint(ctx, P, layers);
+  placeBoat();
   const ns = view.lat > -0.05 ? 'N' : 'S';
   const ew = view.lon > -0.05 ? 'E' : 'W';
   whereEl.textContent = `${Math.abs(view.lat).toFixed(1)}°${ns} ${Math.abs(view.lon).toFixed(1)}°${ew} · ×${view.zoom.toFixed(1)}`;
@@ -311,22 +304,29 @@ function zoomAt(factor, x = W / 2, y = H / 2) {
   schedule();
 }
 
+// `to` is read every frame, so a flight to the boat lands where the boat is.
 let flight = null;
-function flyTo(lon, lat) {
-  cancelAnimationFrame(flight);
+function flyTo(to) {
+  stopFlight();
   const from = { lon: view.lon, lat: view.lat };
-  const dLon = wrapLon(lon - from.lon);
+  const start = to.lon;
+  const dLon = wrapLon(start - from.lon);
   const t0 = performance.now();
   const step = (now) => {
     const t = Math.min(1, (now - t0) / 450);
     const e = 1 - (1 - t) ** 3;
-    view.lon = from.lon + dLon * e;
-    view.lat = from.lat + (lat - from.lat) * e;
+    view.lon = from.lon + (dLon + wrapLon(to.lon - start)) * e;
+    view.lat = from.lat + (to.lat - from.lat) * e;
     draw();
-    if (t < 1) flight = requestAnimationFrame(step);
-    else thumbsLater();
+    flight = t < 1 ? requestAnimationFrame(step) : null;
+    if (!flight) thumbsLater();
   };
   flight = requestAnimationFrame(step);
+}
+
+function stopFlight() {
+  cancelAnimationFrame(flight);
+  flight = null;
 }
 
 // --- Pointer: drag pans, a tap recentres, two fingers pinch ---
@@ -342,7 +342,7 @@ function local(event) {
 canvas.addEventListener('pointerdown', (event) => {
   canvas.setPointerCapture(event.pointerId);
   pointers.set(event.pointerId, local(event));
-  cancelAnimationFrame(flight);
+  stopFlight();
   if (pointers.size === 1) {
     const at = local(event);
     gesture = { start: at, last: at, moved: false, polarity: 1 };
@@ -381,7 +381,7 @@ function release(event) {
   canvas.classList.remove('dragging');
   if (gesture && !gesture.moved && event.type === 'pointerup') {
     const spot = locate(gesture.start.x, gesture.start.y);
-    if (spot) flyTo(...spot);
+    if (spot) flyTo({ lon: spot[0], lat: spot[1] });
   }
   gesture = pointers.size ? { pinch: null, moved: true } : null;
   thumbsLater();
@@ -389,16 +389,14 @@ function release(event) {
 canvas.addEventListener('pointerup', release);
 canvas.addEventListener('pointercancel', release);
 
-canvas.addEventListener(
-  'wheel',
-  (event) => {
-    event.preventDefault();
-    const at = local(event);
-    const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
-    zoomAt(Math.exp(-delta * 0.002), at.x, at.y);
-  },
-  { passive: false },
-);
+function onWheel(event) {
+  event.preventDefault();
+  const at = local(event);
+  const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+  zoomAt(Math.exp(-delta * 0.002), at.x, at.y);
+}
+canvas.addEventListener('wheel', onWheel, { passive: false });
+boatEl.addEventListener('wheel', onWheel, { passive: false });
 
 canvas.addEventListener('keydown', (event) => {
   const step = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[
@@ -419,7 +417,66 @@ document.getElementById('zoom-in').addEventListener('click', () => zoomAt(1.6));
 document.getElementById('zoom-out').addEventListener('click', () => zoomAt(1 / 1.6));
 document.getElementById('reset').addEventListener('click', () => {
   view.zoom = home.zoom;
-  flyTo(home.lon, home.lat);
+  Object.assign(boat, mooring);
+  boatEl.classList.add('moored');
+  flyTo(home);
+});
+
+// --- The boat: a button over the canvas, and the map recentres on it ---
+
+function placeBoat() {
+  const lat = clamp(boat.lat, -latMax(spec), latMax(spec));
+  boatEl.hidden = Boolean(P.f.visible && !P.f.visible(boat.lon, lat));
+  if (boatEl.hidden) return;
+  boatEl.style.transform = `translate(${P.px(boat.lon, lat)}px, ${P.py(lat, boat.lon)}px)`;
+}
+
+function moveBoat(dx, dy, polarity) {
+  const to = sail(spec, boat, dx, dy, P.k, polarity);
+  boat.lon = to.lon;
+  boat.lat = to.lat;
+  boatEl.classList.remove('moored');
+  if (!flight) {
+    view.lon = boat.lon;
+    view.lat = boat.lat;
+    schedule();
+  }
+  return to.polarity;
+}
+
+let tow = null;
+boatEl.addEventListener('pointerdown', (event) => {
+  if (tow) return;
+  boatEl.setPointerCapture(event.pointerId);
+  tow = { id: event.pointerId, last: local(event), polarity: 1 };
+  flyTo(boat);
+});
+boatEl.addEventListener('pointermove', (event) => {
+  if (tow?.id !== event.pointerId) return;
+  const at = local(event);
+  tow.polarity = moveBoat(at.x - tow.last.x, at.y - tow.last.y, tow.polarity);
+  tow.last = at;
+});
+// Capture ends however the drag does: released, cancelled, or the boat hidden.
+boatEl.addEventListener('lostpointercapture', (event) => {
+  if (tow?.id === event.pointerId) tow = null;
+});
+
+// A held arrow key is one drag: over a pole it keeps going instead of
+// turning back at every repeat.
+let keyPolarity = 1;
+boatEl.addEventListener('keydown', (event) => {
+  const step = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[
+    event.key
+  ];
+  if (!step) {
+    if (event.key === '+' || event.key === '=') zoomAt(1.5);
+    else if (event.key === '-' || event.key === '_') zoomAt(1 / 1.5);
+    return;
+  }
+  event.preventDefault();
+  stopFlight();
+  keyPolarity = moveBoat(...step, event.repeat ? keyPolarity : 1);
 });
 
 // --- The projection list: each entry previews itself at the current centre ---

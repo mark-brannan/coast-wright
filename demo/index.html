@@ -6,7 +6,7 @@
     <title>coast-wright — fourteen projections</title>
     <meta
       name="description"
-      content="One coastline, one drawing call, fourteen projections. Scroll to zoom, click to recentre."
+      content="One coastline, one drawing call, fourteen projections. Scroll to zoom, click to recentre, drag the boat over a pole."
     />
     <link rel="icon" type="image/svg+xml" href="./gallery.svg" />
     <meta property="og:title" content="coast-wright — fourteen projections" />
@@ -131,6 +131,50 @@
       }
       canvas#map.dragging {
         cursor: grabbing;
+      }
+      .boat {
+        position: absolute;
+        left: -22px;
+        top: -22px;
+        width: 44px;
+        height: 44px;
+        padding: 6px;
+        border: 0;
+        border-radius: 50%;
+        background: none;
+        touch-action: none;
+        cursor: grab;
+      }
+      .boat:active {
+        cursor: grabbing;
+      }
+      .boat.moored::after {
+        content: 'drag me';
+        position: absolute;
+        left: 50%;
+        top: 90%;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        font:
+          0.8rem/1 system-ui,
+          sans-serif;
+        color: var(--pick);
+        text-shadow:
+          0 0 3px var(--sea),
+          0 0 3px var(--sea);
+      }
+      .boat:focus-visible {
+        outline: 2px solid var(--pick);
+      }
+      .boat svg {
+        display: block;
+        width: 32px;
+        height: 32px;
+        fill: var(--pick);
+        stroke: var(--panel);
+        stroke-width: 3;
+        stroke-linejoin: round;
+        paint-order: stroke;
       }
       .zoom {
         position: absolute;
@@ -340,6 +384,18 @@
           tabindex="0"
           aria-label="World map. Scroll or pinch to zoom, drag to pan, click to recentre; arrow keys pan, plus and minus zoom."
         ></canvas>
+        <button
+          type="button"
+          class="boat moored"
+          id="boat"
+          title="Drag the boat"
+          aria-label="Boat. Drag it, or use the arrow keys, and the map recentres on it."
+          hidden
+        >
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M15 4v16H5zM18 8l8 12h-8zM4 22h24l-4 6H8z" />
+          </svg>
+        </button>
         <div class="zoom">
           <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
           <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
