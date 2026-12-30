@@ -389,16 +389,14 @@ function release(event) {
 canvas.addEventListener('pointerup', release);
 canvas.addEventListener('pointercancel', release);
 
-canvas.addEventListener(
-  'wheel',
-  (event) => {
-    event.preventDefault();
-    const at = local(event);
-    const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
-    zoomAt(Math.exp(-delta * 0.002), at.x, at.y);
-  },
-  { passive: false },
-);
+function onWheel(event) {
+  event.preventDefault();
+  const at = local(event);
+  const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+  zoomAt(Math.exp(-delta * 0.002), at.x, at.y);
+}
+canvas.addEventListener('wheel', onWheel, { passive: false });
+boatEl.addEventListener('wheel', onWheel, { passive: false });
 
 canvas.addEventListener('keydown', (event) => {
   const step = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[
@@ -471,7 +469,11 @@ boatEl.addEventListener('keydown', (event) => {
   const step = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[
     event.key
   ];
-  if (!step) return;
+  if (!step) {
+    if (event.key === '+' || event.key === '=') zoomAt(1.5);
+    else if (event.key === '-' || event.key === '_') zoomAt(1 / 1.5);
+    return;
+  }
   event.preventDefault();
   stopFlight();
   keyPolarity = moveBoat(...step, event.repeat ? keyPolarity : 1);
