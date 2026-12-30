@@ -42,3 +42,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261230t060640z
 - limn and runs hand project the caller's own point, as trace and fill do, not a copy Undo: pass [lon, lat] again in follow ([#63](https://github.com/mark-brannan/coast-wright/pull/63))
+
+### 20261230t062813z
+- The demo boat moves by the pointer's own distance and the map recentres on it at once The boat starts at 30N 40W with a 'drag me' hint, and the reset button returns it there The PR is titled chore, not feat, so it cuts no npm release Undo: revert the PR ([#64](https://github.com/mark-brannan/coast-wright/pull/64))
