@@ -63,6 +63,13 @@ jobs:
       pull-requests: write
     uses: mark-brannan/.github/.github/workflows/complexity.yml@main
 
+  # No deciding verb on a line of docs/decisions.md (docs/budgets.json turns
+  # on that one rule of the shared engine); seconds.
+  prose-budget:
+    permissions:
+      contents: read
+    uses: mark-brannan/.github/.github/workflows/prose-budget.yml@main
+
   # The single required status check, shared across repositories: the
   # `gate` job of mark-brannan/.github's reusable ci-gate workflow, which fails
   # unless every result in `needs` is green. The reported context is
@@ -72,7 +79,7 @@ jobs:
   # evaluate when a dependency failed or was skipped, so it reports an explicit
   # pass or fail of its own rather than inheriting the skip.
   ci-gate:
-    needs: [test, format, nonempty, pr-title]
+    needs: [test, format, nonempty, pr-title, prose-budget]
     if: always()
     # It reads nothing and writes nothing; the results go in as an input.
     permissions: {}
