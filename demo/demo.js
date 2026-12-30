@@ -309,11 +309,13 @@ let flight = null;
 function flyTo(to) {
   stopFlight();
   const from = { lon: view.lon, lat: view.lat };
+  const start = to.lon;
+  const dLon = wrapLon(start - from.lon);
   const t0 = performance.now();
   const step = (now) => {
     const t = Math.min(1, (now - t0) / 450);
     const e = 1 - (1 - t) ** 3;
-    view.lon = from.lon + wrapLon(to.lon - from.lon) * e;
+    view.lon = from.lon + (dLon + wrapLon(to.lon - start)) * e;
     view.lat = from.lat + (to.lat - from.lat) * e;
     draw();
     flight = t < 1 ? requestAnimationFrame(step) : null;
