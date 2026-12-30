@@ -248,6 +248,39 @@ test('a refused point is never projected', () => {
   assert.deepEqual(asked, [0, 4]);
 });
 
+// Each point reaches the canvas before the next is projected, so a line's
+// points are never held all at once, and a projection may reuse one array.
+test('a point is drawn before the next is projected', () => {
+  const at = [0, 0];
+  const reusing = ([lon, lat]) => {
+    [at[0], at[1]] = [lon, lat];
+    return at;
+  };
+  const ring = [
+    [-6, 1],
+    [-4, 2],
+    [-1, 3],
+    [1, 4],
+    [3, 5],
+  ];
+  const ctx = recordingContext();
+  limn(ctx, [ring], reusing, { centralMeridian: 178 });
+  assert.deepEqual(ctx.segments, [
+    [
+      [-6, 1],
+      [-4, 2],
+    ],
+    [
+      [-1, 3],
+      [1, 4],
+    ],
+    [
+      [1, 4],
+      [3, 5],
+    ],
+  ]);
+});
+
 // Orthographic-shaped, with real coastline and a centre in the Pacific: the
 // far hemisphere projects mirrored into the same disc as the near one, so
 // nothing on it may reach the projection at all. The wrap seam keeps
