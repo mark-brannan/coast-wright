@@ -420,6 +420,7 @@ document.getElementById('zoom-out').addEventListener('click', () => zoomAt(1 / 1
 document.getElementById('reset').addEventListener('click', () => {
   view.zoom = home.zoom;
   Object.assign(boat, mooring);
+  boatEl.classList.add('moored');
   flyTo(home);
 });
 
