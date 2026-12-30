@@ -39,3 +39,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261226t182230z
 - coast-wright decisions line: because clause is an agent's derivation; date is the day of the answer, link is where the question was raised Undo: revert ([#62](https://github.com/mark-brannan/coast-wright/pull/62))
+
+### 20261230t060640z
+- limn and runs hand project the caller's own point, as trace and fill do, not a copy Undo: pass [lon, lat] again in follow ([#63](https://github.com/mark-brannan/coast-wright/pull/63))
