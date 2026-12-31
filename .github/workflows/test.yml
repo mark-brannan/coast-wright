@@ -26,7 +26,9 @@ jobs:
       - if: matrix.node == '22'
         id: coverage
         continue-on-error: true
-        run: npm run coverage
+        run: |
+          v=$(node -p "require('./package.json').devDependencies.c8")
+          npx --yes --package "c8@$v" -- npm run coverage
       - if: matrix.node != '22' || steps.coverage.outcome == 'failure'
         run: npm test
       # On main too: main's report at a PR's merge base is what the total's delta is measured against.
