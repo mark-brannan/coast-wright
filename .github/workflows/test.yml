@@ -21,7 +21,23 @@ jobs:
         with: { node-version: '${{ matrix.node }}' }
       # No install step: coast-wright has no runtime dependencies, and the tests must
       # pass with the network unavailable.
-      - run: npm test
+      # One leg measures; the others just test. c8 comes from the registry, so if the
+      # measured run fails, a plain run decides whether the suite did.
+      - if: matrix.node == '22'
+        id: coverage
+        continue-on-error: true
+        run: |
+          v=$(node -p "require('./package.json').devDependencies.c8")
+          npx --yes --package "c8@$v" -- npm run coverage
+      - if: matrix.node != '22' || steps.coverage.outcome == 'failure'
+        run: npm test
+      # On main too: main's report at a PR's merge base is what the total's delta is measured against.
+      - if: steps.coverage.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage/cobertura-coverage.xml
+          retention-days: 90
 
   # Formatting gate: .prettierrc over the tree. No lockfile is tracked, so this
   # fetches the exact prettier version package.json pins rather than running
@@ -62,6 +78,19 @@ jobs:
       contents: read
       pull-requests: write
     uses: mark-brannan/.github/.github/workflows/complexity.yml@main
+
+  # Of the lines a pull request changes, the share the tests hit; the total's
+  # move against main's report at the merge base. A measurement, not a gate,
+  # so it stays out of ci-gate's needs.
+  coverage:
+    needs: test
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+    uses: mark-brannan/.github/.github/workflows/coverage.yml@main
+    with:
+      report: cobertura-coverage.xml
 
   # The single required status check, shared across repositories: the
   # `gate` job of mark-brannan/.github's reusable ci-gate workflow, which fails
