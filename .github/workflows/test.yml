@@ -21,13 +21,16 @@ jobs:
         with: { node-version: '${{ matrix.node }}' }
       # No install step: coast-wright has no runtime dependencies, and the tests must
       # pass with the network unavailable.
-      # One leg measures; the others just test, so the suite never runs twice on a leg.
-      - if: matrix.node != '22'
-        run: npm test
+      # One leg measures; the others just test. c8 comes from the registry, so if the
+      # measured run fails, a plain run decides whether the suite did.
       - if: matrix.node == '22'
+        id: coverage
+        continue-on-error: true
         run: npm run coverage
+      - if: matrix.node != '22' || steps.coverage.outcome == 'failure'
+        run: npm test
       # On main too: main's report at a PR's merge base is what the total's delta is measured against.
-      - if: matrix.node == '22'
+      - if: steps.coverage.outcome == 'success'
         uses: actions/upload-artifact@v7.0.2
         with:
           name: coverage
