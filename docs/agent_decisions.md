@@ -45,3 +45,6 @@ heading is the UTC stamp, so `agent_decisions.md#<stamp>` links one entry.
 
 ### 20261230t062813z
 - The demo boat moves by the pointer's own distance and the map recentres on it at once The boat starts at 30N 40W with a 'drag me' hint, and the reset button returns it there The PR is titled chore, not feat, so it cuts no npm release Undo: revert the PR ([#64](https://github.com/mark-brannan/coast-wright/pull/64))
+
+### 20261231t080601z
+- AGENTS.md: an agent merges main into a PR branch, overriding CONTRIBUTING.md's rebase line Undo: revert the AGENTS.md commit ([#68](https://github.com/mark-brannan/coast-wright/pull/68))
