@@ -21,10 +21,6 @@ permissions:
 
 jobs:
   sweep:
-    # One sweep at a time; the queued one re-reads every pull request.
-    concurrency:
-      group: conflict-sweep
-      cancel-in-progress: false
     # What the called workflow's jobs ask for; a caller must grant at least that.
     permissions:
       contents: read
