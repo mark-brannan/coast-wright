@@ -18,7 +18,9 @@ npm run build:demo
 
 No `package-lock.json` is committed. Tests assert geometry, not pixels, and a
 seam or projection change comes with a case that fails without it. See
-[CONTRIBUTING.md](CONTRIBUTING.md).
+[CONTRIBUTING.md](CONTRIBUTING.md); its "rebase onto
+`main`" is for human contributors, and an agent merges `main` into a PR branch
+instead.
 
 CI also calls shared workflows from
 [mark-brannan/.github](https://github.com/mark-brannan/.github). A pull request
