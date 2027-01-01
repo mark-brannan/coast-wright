@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.8-alpha.1](https://github.com/mark-brannan/coast-wright/compare/v0.0.7-alpha.1...v0.0.8-alpha.1) (2027-01-01)
+
+
+### Changed
+
+* **limn:** draw each point as it is projected ([#63](https://github.com/mark-brannan/coast-wright/issues/63)) ([f4ccb72](https://github.com/mark-brannan/coast-wright/commit/f4ccb72413f82ed40e6d2dcf1e49bd9c864aa100))
+
 ## [0.0.7-alpha.1](https://github.com/mark-brannan/coast-wright/compare/v0.0.6-alpha.1...v0.0.7-alpha.1) (2026-12-26)
 
 
